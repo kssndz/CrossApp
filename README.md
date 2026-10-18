@@ -15,6 +15,9 @@ CrossApp/
     │   └── Program.cs
     └── Core/
         ├── Core.csproj
+        ├── Dto
+        ├── Domain
+        ├── Storage
         └── EnvironmentInfo.cs      
 ```
 ## Запуск
