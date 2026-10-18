@@ -1,52 +1,69 @@
-﻿using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
+﻿using Core.Dto;
+using Core.Import;
 
-Console.OutputEncoding = Encoding.UTF8;
+string path = args.Length > 0
+    ? args[0]
+    : Path.Combine("data", "sample.csv");
 
-var appInfo = new
+if (!File.Exists(path))
 {
-    Application = "CrossApp",
-    Description = "практикум з крос-платформного програмування",
-    Student = "Бухно Ангеліна, група ФЕІ-31с",
-    OSDescription = RuntimeInformation.OSDescription,
-    EnvironmentOS = Environment.OSVersion.ToString(),
-    ProcessArchitecture = RuntimeInformation.ProcessArchitecture.ToString(),
-    DotNetVersion = Environment.Version.ToString(),
-    Runtime = RuntimeInformation.FrameworkDescription,
-    ApplicationDirectory = AppContext.BaseDirectory,
-    CurrentDirectory = Environment.CurrentDirectory,
-    Domain = new
-    {
-        Name = "Замовлення",
-        Entities = new[]
-        {
-            "Customer",
-            "Product",
-            "Order",
-            "OrderLine"
-        },
-        Description = "Оформлення замовлень і підрахунок сум"
-    }
+    Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
+    return 1;
+}
+
+ImportResult<ImportRowDto> result = Path.GetExtension(path).ToLowerInvariant() switch
+{
+    ".csv" => CsvImporter.Load(path),
+    ".json" => JsonImporter.Load(path),
+    var extension => throw new NotSupportedException(
+        $"Непідтримуваний формат '{extension}'. Використовуйте .csv або .json.")
 };
 
-if (args.Contains("--json"))
+Console.WriteLine($"Шлях файлу: {path}");
+
+int accepted = result.Items.Count;
+int skipped = result.Errors.Count;
+int total = accepted + skipped;
+
+decimal errorPercent = total == 0
+    ? 0
+    : (decimal)skipped / total * 100;
+
+Console.WriteLine(
+    $"Усього: {total} | " +
+    $"Прийнято: {accepted} | " +
+    $"Пропущено: {skipped} | " +
+    $"Помилок: {errorPercent:F2}%");
+
+Console.WriteLine();
+
+foreach (ImportRowDto item in result.Items)
 {
-    var json = JsonSerializer.Serialize(appInfo);
-    Console.WriteLine(json);
+    switch (item)
+    {
+        case ProductDto product:
+            Console.WriteLine(
+                $"Товар   | {product.Id,-6} | " +
+                $"{product.Name,-30} | {product.Price,10:F2}");
+            break;
+
+        case CustomerDto customer:
+            Console.WriteLine(
+                $"Клієнт  | {customer.Id,-6} | " +
+                $"{customer.FullName,-30} | {customer.Email}");
+            break;
+    }
 }
-else
+
+if (result.Errors.Count > 0)
 {
-    Console.WriteLine("CrossApp – практикум з крос-платформного програмування");
-    Console.WriteLine("Студентка:Бухно Ангеліна, група ФЕІ - 31с");
-    Console.WriteLine(new string('-', 52));
-    Console.WriteLine($"ОС (OSDescription) : {RuntimeInformation.OSDescription}");
-    Console.WriteLine($"ОС (Environment) : {Environment.OSVersion}");
-    Console.WriteLine($"Архітектура процесу : {RuntimeInformation.ProcessArchitecture}");
-    Console.WriteLine($"Версія .NET (CLR) : {Environment.Version}");
-    Console.WriteLine($"Runtime : {RuntimeInformation.FrameworkDescription}");
-    Console.WriteLine($"Каталог застосунку : {AppContext.BaseDirectory}");
-    Console.WriteLine($"Поточний каталог : {Environment.CurrentDirectory}");
-    Console.WriteLine(new string('-', 52));
-    Console.WriteLine("Предметна область: Замовлення (клієнти, товари, замовлення, рядки замовлень)");
+    Console.WriteLine();
+    Console.WriteLine($"Пропущено рядків: {result.Errors.Count}");
+
+    foreach (string error in result.Errors)
+    {
+        Console.WriteLine($"! {error}");
+    }
 }
+
+return 0;
