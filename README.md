@@ -23,6 +23,11 @@ CrossApp/
 ## Запуск
 dotnet build
 dotnet run --project src/Cli --framework net10.0
+
+- `--file` використовує файлове сховище `data/orders.json`.
+- `--cache` додає кеш до вибраного сховища. Параметри можна поєднувати.
+- Приклад запуску: `dotnet run --project src/Cli --framework net10.0 -- --file --cache`.
+
 ## Середовище
 .NET SDK 10.0, Microsoft Windows 10.0.26200
 
